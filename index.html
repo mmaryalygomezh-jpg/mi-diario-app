@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mi Diario</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#7c3aed" />
+  <style>
+    :root {
+      --bg: #f5f3ff;
+      --card: #ffffff;
+      --text: #1e1b4b;
+      --muted: #6b7280;
+      --accent: #7c3aed;
+      --accent-text: #ffffff;
+      --soft: #ede9fe;
+      --border: #ddd6fe;
+    }
+    [data-tema="rosa"] {
+      --bg: #fdf2f8;
+      --card: #ffffff;
+      --text: #4a044e;
+      --muted: #86198f;
+      --accent: #db2777;
+      --accent-text: #ffffff;
+      --soft: #fce7f3;
+      --border: #fbcfe8;
+    }
+    [data-tema="oscuro"] {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #8b5cf6;
+      --accent-text: #ffffff;
+      --soft: #334155;
+      --border: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      transition: background .2s, color .2s;
+    }
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 10px 25px rgba(0,0,0,.08);
+    }
+    h2 { margin: 0 0 6px; font-size: 1.35rem; }
+    .sub { color: var(--muted); font-size: .9rem; margin: 0 0 14px; }
+    input, select, textarea, button {
+      width: 100%;
+      margin-top: 8px;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 15px;
+    }
+    button {
+      background: var(--accent);
+      color: var(--accent-text);
+      border: 0;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button.sec { background: var(--soft); color: var(--text); }
+    button.danger { background: #dc2626; color: #fff; width: auto; padding: 6px 10px; font-size: 13px; margin-top: 0; }
+    button.mini { width: auto; padding: 6px 10px; font-size: 13px; margin-top: 0; }
+    .row { display: flex; gap: 8px; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+    .tag-btn {
+      width: auto;
+      margin-top: 0;
+      padding: 6px 10px;
+      font-size: 13px;
+      border-radius: 999px;
+      background: var(--soft);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .tag-btn.active { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+    .entry {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-top: 12px;
+    }
+    .entry-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .85rem; color: var(--muted); }
+    .entry-text { white-space: pre-wrap; margin: 8px 0; line-height: 1.45; }
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; background: var(--card); font-size: .8rem; margin-right: 6px; }
+    .msg { min-height: 20px; font-size: .9rem; color: var(--accent); margin-top: 8px; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="topbar">
+      <div>
+        <h2 id="titulo">Mi Diario</h2>
+        <p class="sub" id="promptDia">¿Qué fue lo mejor o lo más raro de tu día?</p>
+      </div>
+      <select id="temaSelect" style="width:auto; margin-top:0;" onchange="cambiarTema(this.value)">
+        <option value="lila">Lila</option>
+        <option value="rosa">Rosa</option>
+        <option value="oscuro">Oscuro</option>
+      </select>
+    </div>
+
+    <div id="authBox">
+      <input id="usuario" placeholder="Usuario o apodo" autocomplete="username" />
+      <input id="clave" type="password" placeholder="Contraseña (mín. 4 caracteres)" autocomplete="current-password" />
+      <div class="row">
+        <button onclick="registrar()">Crear cuenta</button>
+        <button class="sec" onclick="entrar()">Entrar</button>
+      </div>
+      <p class="msg" id="msg"></p>
+    </div>
+
+    <div id="diarioBox" class="hidden">
+      <div class="row" style="margin-bottom:8px;">
+        <button class="sec" onclick="salir()">Bloquear / Salir</button>
+      </div>
+
+      <label style="font-size:.85rem; color:var(--muted);">¿Cómo te sientes hoy?</label>
+      <select id="animo">
+        <option value="😊 Feliz">😊 Feliz</option>
+        <option value="😌 Tranquila">😌 Tranquila</option>
+        <option value="😍 Emocionada">😍 Emocionada</option>
+        <option value="😤 Estresada">😤 Estresada</option>
+        <option value="😢 Triste">😢 Triste</option>
+      </select>
+
+      <div class="tags" id="selectorEtiquetas"></div>
+      <textarea id="texto" rows="4" placeholder="Escribe aquí lo que pasó hoy..."></textarea>
+      <div class="row">
+        <button onclick="guardarEntrada()" id="btnGuardar">Guardar entrada</button>
+        <button class="sec hidden" onclick="cancelarEdicion()" id="btnCancelar">Cancelar</button>
+      </div>
+
+      <hr style="border:0; border-top:1px solid var(--border); margin:18px 0;" />
+
+      <input id="buscar" placeholder="Buscar en tus entradas..." oninput="renderEntradas()" />
+      <div class="tags" id="filtroEtiquetas"></div>
+      <div id="lista"></div>
+    </div>
+  </div>
+
+  <script>
+    const ETIQUETAS = ["#escuela", "#amigas", "#familia", "#amor", "#sueños", "#metas"];
+    const FRASES = [
+      "¿Qué fue lo mejor o lo más raro de tu día?",
+      "Si pudieras repetir un momento de hoy, ¿cuál sería?",
+      "¿Qué aprendiste hoy que no sabías ayer?",
+      "¿Algo que quieras soltar antes de dormir?"
+    ];
+
+    let usuarioActual = null;
+    let etiquetaActiva = "todas";
+    let etiquetaSeleccionada = "#escuela";
+    let editandoId = null;
+
+    const $ = (id) => document.getElementById(id);
+    const leerDB = () => JSON.parse(localStorage.getItem("diario_v2_users") || "{}");
+    const guardarDB = (db) => localStorage.setItem("diario_v2_users", JSON.stringify(db));
+
+    function cambiarTema(tema) {
+      document.documentElement.setAttribute("data-tema", tema);
+      localStorage.setItem("diario_v2_tema", tema);
+    }
+
+    async function hashClave(texto) {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    function escaparHTML(str) {
+      return str.replace(/[&<>"']/g, m => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" }[m]));
+    }
+
+    async function registrar() {
+      const u = $("usuario").value.trim().toLowerCase();
+      const c = $("clave").value;
+      if (!u || c.length < 4) return $("msg").textContent = "Escribe un usuario y clave de al menos 4 caracteres.";
+      const db = leerDB();
+      if (db[u]) return $("msg").textContent = "Ese usuario ya existe.";
+      db[u] = { pass: await hashClave(c), entradas: [] };
+      guardarDB(db);
+      $("msg").textContent = "Cuenta creada. Ya puedes tocar Entrar.";
+    }
+
+    async function entrar() {
+      const u = $("usuario").value.trim().toLowerCase();
+      const c = $("clave").value;
+      const db = leerDB();
+      if (!db[u] || db[u].pass !== await hashClave(c)) return $("msg").textContent = "Usuario o contraseña incorrectos.";
+      usuarioActual = u;
+      $("clave").value = "";
+      $("msg").textContent = "";
+      $("titulo").textContent = "Diario de " + u;
+      $("authBox").classList.add("hidden");
+      $("diarioBox").classList.remove("hidden");
+      pintarEtiquetas();
+      renderEntradas();
+    }
+
+    function salir() {
+      usuarioActual = null;
+      editandoId = null;
+      $("texto").value = "";
+      $("btnGuardar").textContent = "Guardar entrada";
+      $("btnCancelar").classList.add("hidden");
+      $("diarioBox").classList.add("hidden");
+      $("authBox").classList.remove("hidden");
+      $("titulo").textContent = "Mi Diario";
+    }
+
+    function pintarEtiquetas() {
+      $("selectorEtiquetas").innerHTML = ETIQUETAS.map(tag =>
+        `<button type="button" class="tag-btn ${tag === etiquetaSeleccionada ? "active" : ""}" onclick="elegirEtiqueta('${tag}')">${tag}</button>`
+      ).join("");
+
+      const filtros = ["todas", ...ETIQUETAS];
+      $("filtroEtiquetas").innerHTML = filtros.map(tag =>
+        `<button type="button" class="tag-btn ${tag === etiquetaActiva ? "active" : ""}" onclick="filtrarEtiqueta('${tag}')">${tag === "todas" ? "Todas" : tag}</button>`
+      ).join("");
+    }
+
+    function elegirEtiqueta(tag) {
+      etiquetaSeleccionada = tag;
+      pintarEtiquetas();
+    }
+
+    function filtrarEtiqueta(tag) {
+      etiquetaActiva = tag;
+      pintarEtiquetas();
+      renderEntradas();
+    }
+
+    function guardarEntrada() {
+      const texto = $("texto").value.trim();
+      if (!texto || !usuarioActual) return;
+      const db = leerDB();
+      const lista = db[usuarioActual].entradas;
+
+      if (editandoId) {
+        const item = lista.find(e => e.id === editandoId);
+        if (item) {
+          item.texto = texto;
+          item.animo = $("animo").value;
+          item.etiqueta = etiquetaSeleccionada;
+          item.editado = new Date().toLocaleString();
+        }
+        editandoId = null;
+        $("btnGuardar").textContent = "Guardar entrada";
+        $("btnCancelar").classList.add("hidden");
+      } else {
+        lista.unshift({
+          id: Date.now().toString(),
+          fecha: new Date().toLocaleString(),
+          animo: $("animo").value,
+          etiqueta: etiquetaSeleccionada,
+          texto
+        });
+      }
+
+      guardarDB(db);
+      $("texto").value = "";
+      renderEntradas();
+    }
+
+    function prepararEdicion(id) {
+      const item = leerDB()[usuarioActual].entradas.find(e => e.id === id);
+      if (!item) return;
+      editandoId = id;
+      $("texto").value = item.texto;
+      $("animo").value = item.animo;
+      etiquetaSeleccionada = item.etiqueta;
+      pintarEtiquetas();
+      $("btnGuardar").textContent = "Actualizar entrada";
+      $("btnCancelar").classList.remove("hidden");
+    }
+
+    function cancelarEdicion() {
+      editandoId = null;
+      $("texto").value = "";
+      $("btnGuardar").textContent = "Guardar entrada";
+      $("btnCancelar").classList.add("hidden");
+    }
+
+    function borrarEntrada(id) {
+      const db = leerDB();
+      db[usuarioActual].entradas = db[usuarioActual].entradas.filter(e => e.id !== id);
+      guardarDB(db);
+      renderEntradas();
+    }
+
+    function renderEntradas() {
+      const q = $("buscar").value.trim().toLowerCase();
+      const entradas = leerDB()[usuarioActual].entradas.filter(e => {
+        const pasaTag = etiquetaActiva === "todas" || e.etiqueta === etiquetaActiva;
+        const pasaTexto = !q || e.texto.toLowerCase().includes(q) || e.animo.toLowerCase().includes(q);
+        return pasaTag && pasaTexto;
+      });
+
+      if (!entradas.length) {
+        $("lista").innerHTML = `<p class="sub" style="margin-top:12px;">No hay entradas que coincidan.</p>`;
+        return;
+      }
+
+      $("lista").innerHTML = entradas.map(e => `
+        <div class="entry">
+          <div class="entry-head">
+            <span>${escaparHTML(e.fecha)}${e.editado ? " · editado" : ""}</span>
+            <div class="row" style="gap:6px;">
+              <button class="mini sec" onclick="prepararEdicion('${e.id}')">Editar</button>
+              <button class="danger" onclick="borrarEntrada('${e.id}')">Borrar</button>
+            </div>
+          </div>
+          <div class="entry-text">${escaparHTML(e.texto)}</div>
+          <div>
+            <span class="badge">${escaparHTML(e.animo)}</span>
+            <span class="badge">${escaparHTML(e.etiqueta)}</span>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    // Bloqueo automático al minimizar o cambiar de app
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && usuarioActual) salir();
+    });
+
+    const temaGuardado = localStorage.getItem("diario_v2_tema") || "lila";
+    $("temaSelect").value = temaGuardado;
+    cambiarTema(temaGuardado);
+    $("promptDia").textContent = FRASES[new Date().getDate() % FRASES.length];
+
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js").catch(() => {});
+    }
+  </script>
+</body>
+</html>
